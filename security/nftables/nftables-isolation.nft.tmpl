@@ -1,0 +1,127 @@
+#!/usr/sbin/nft -f
+# Declarative nftables egress and anti-east-west isolation for Linux CI VM bridges.
+#
+# Coexistence guarantee:
+#   All rules live strictly inside dedicated `table inet runnerpool_isolation`
+#   and `table bridge runnerpool_bridge_isolation`.
+#   This file NEVER runs `flush ruleset` and NEVER touches ufw, firewalld,
+#   or host tables on Ubuntu/Debian, Fedora, Arch Linux, or Omarchy OS.
+#
+# Placeholders:
+#   {{VM_BRIDGE}}        - Isolated VM bridge interface (e.g. rp-br0)
+#   {{VM_SUBNET}}        - IPv4 CIDR assigned to ephemeral runner VMs (e.g. 192.168.67.0/24)
+#   {{VM_GATEWAY}}       - Host bridge IPv4 gateway address (e.g. 192.168.67.1)
+#   {{HUB_PINHOLE_IP}}   - Explicit host/hub IPv4 pinhole address (e.g. 192.168.67.1)
+#   {{HUB_PINHOLE_PORT}} - Explicit TCP port for hub/probe pinhole (e.g. 47999)
+
+# Egress lock: the flush below would empty the node-owned egress_lock chain,
+# so runnerpool refuses to reload this file while locked_vms has members
+# (LinuxProvisioner.EnsureFirewall); drain the node first.
+#
+# Idempotently create and flush ONLY our own dedicated isolation table.
+table inet runnerpool_isolation {}
+flush table inet runnerpool_isolation
+
+table inet runnerpool_isolation {
+    set blocked_ipv4 {
+        type ipv4_addr
+        flags interval
+        elements = {
+            10.0.0.0/8,
+            172.16.0.0/12,
+            192.168.0.0/16,
+            169.254.0.0/16,
+            100.64.0.0/10,
+            127.0.0.0/8,
+            224.0.0.0/4,
+            240.0.0.0/4
+        }
+    }
+
+    set blocked_ipv6 {
+        type ipv6_addr
+        flags interval
+        elements = {
+            fc00::/7,
+            fe80::/10,
+            ff00::/8
+        }
+    }
+
+    # Egress lock membership (ADR 0003 section 8, SM-3). The node adds a
+    # locked lease's VM IP here; public-DNS accepts below exclude it.
+    set locked_vms {
+        type ipv4_addr
+    }
+
+    # Narrow-only per-lease egress lock. The node adds only drop and return
+    # rules here; vm_forward jumps to it after every base drop.
+    chain egress_lock {
+    }
+
+    # Filter traffic from ephemeral VMs destined for the host itself.
+    chain vm_input {
+        type filter hook input priority filter - 10; policy accept;
+
+        # Leave non-VM-bridge host traffic untouched so ufw/host rules stay authoritative.
+        iifname != "{{VM_BRIDGE}}" return
+
+        ct state established,related accept
+
+        # Allow DHCP and DNS requests to the bridge gateway.
+        ip saddr {{VM_SUBNET}} udp sport 68 udp dport 67 accept
+        ip saddr {{VM_SUBNET}} ip daddr {{VM_GATEWAY}} meta l4proto { udp, tcp } th dport 53 accept
+
+        # Explicit host hub / isolation-probe pinhole.
+        ip saddr {{VM_SUBNET}} ip daddr {{HUB_PINHOLE_IP}} tcp dport {{HUB_PINHOLE_PORT}} accept
+
+        # LAN build cache relay (runnerpool-vmgw) on the bridge gateway, TCP 47998 only.
+        ip saddr {{VM_SUBNET}} ip daddr {{VM_GATEWAY}} tcp dport 47998 accept
+
+        # Fail closed for all other VM-to-host traffic (IPv4 and IPv6).
+        ip saddr {{VM_SUBNET}} counter drop
+        ip6 daddr @blocked_ipv6 counter drop
+        iifname "{{VM_BRIDGE}}" meta nfproto ipv6 counter drop
+    }
+
+    # Filter forwarded traffic originating from the ephemeral VM subnet.
+    chain vm_forward {
+        type filter hook forward priority filter - 10; policy accept;
+
+        # Drop every IPv6 packet arriving from the VM bridge, before any accept.
+        iifname "{{VM_BRIDGE}}" meta nfproto ipv6 counter drop
+
+        ct state established,related accept
+
+        # Explicit host hub pinhole if routed across interfaces.
+        ip saddr {{VM_SUBNET}} ip daddr {{HUB_PINHOLE_IP}} tcp dport {{HUB_PINHOLE_PORT}} accept
+
+        # Permit DNS to the bridge gateway, and to public resolvers only for
+        # VMs whose repo egress is not locked, before the RFC1918 drop.
+        ip saddr {{VM_SUBNET}} ip daddr {{VM_GATEWAY}} meta l4proto { udp, tcp } th dport 53 accept
+        ip saddr {{VM_SUBNET}} ip saddr != @locked_vms ip daddr { 1.1.1.1, 8.8.8.8 } meta l4proto { udp, tcp } th dport 53 accept
+
+        # Anti-east-west and private/metadata/tailnet IPv4 drops (fail closed).
+        ip saddr {{VM_SUBNET}} ip daddr {{VM_SUBNET}} counter drop
+        ip saddr {{VM_SUBNET}} ip daddr @blocked_ipv4 counter drop
+
+        # Per-lease egress lock after every base drop: it can only narrow.
+        ip saddr {{VM_SUBNET}} jump egress_lock
+
+        # Permit outbound HTTPS and public internet egress after private blocks.
+        ip saddr {{VM_SUBNET}} tcp dport 443 accept
+        ip saddr {{VM_SUBNET}} accept
+    }
+}
+
+# Layer 2: sibling VMs on the same bridge must not exchange any frame. Traffic to the
+# host gateway and out to the internet does not pass through bridge forwarding.
+table bridge runnerpool_bridge_isolation {}
+flush table bridge runnerpool_bridge_isolation
+
+table bridge runnerpool_bridge_isolation {
+    chain vm_l2_forward {
+        type filter hook forward priority filter; policy accept;
+        meta ibrname "{{VM_BRIDGE}}" meta obrname "{{VM_BRIDGE}}" counter drop
+    }
+}

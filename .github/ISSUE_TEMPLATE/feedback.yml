@@ -1,0 +1,64 @@
+name: General feedback
+description: Share onboarding friction, DX impressions, or documentation feedback
+title: "[Feedback]: "
+labels: ["feedback", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        We read every piece of product and setup feedback. Please remove any tokens, private keys, or internal hostnames before pasting snippets.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Onboarding and install
+        - CLI and terminal dashboard (TUI)
+        - Multi-node Hub and fleet management
+        - VM isolation and firewall
+        - OS or distro compatibility
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: host_os
+    attributes:
+      label: Host OS / Distro
+      options:
+        - macOS (Apple Silicon)
+        - Linux - Ubuntu
+        - Linux - Fedora
+        - Linux - Arch Linux
+        - Linux - Omarchy
+        - Linux - Other
+        - Windows 11 / Windows Server
+        - Multi-OS Fleet (Hub + Worker Nodes)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Runnerpool version (optional)
+      placeholder: "runnerpool 0.1.0-rc.1"
+    validations:
+      required: false
+
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What worked well and what felt rough?
+      description: Tell us where setup or day-to-day operation was smooth or confusing.
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context (optional)
+      description: Hardware specs, workflow shape, or anything else helpful (redacted).
+    validations:
+      required: false

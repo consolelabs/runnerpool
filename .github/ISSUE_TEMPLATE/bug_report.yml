@@ -1,0 +1,83 @@
+name: Bug report
+description: Report a reproducible bug in runnerpool or runnerpool-hub
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Before submitting:
+        - **Redact secrets first:** Remove GitHub tokens, private keys, license tokens, internal hostnames, and org secrets from any logs or config snippets.
+        - **Security issue?** Do not file a public issue. Use [Private Vulnerability Reporting](https://github.com/consolelabs/runnerpool/security/advisories/new).
+
+  - type: dropdown
+    id: host_os
+    attributes:
+      label: Host OS / Distro
+      description: Select the host operating system where the issue occurred.
+      options:
+        - macOS (Apple Silicon)
+        - Linux - Ubuntu
+        - Linux - Fedora
+        - Linux - Arch Linux
+        - Linux - Omarchy
+        - Linux - Other
+        - Windows 11 / Windows Server
+        - Multi-OS Fleet (Hub + Worker Nodes)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Runnerpool version
+      description: Paste the output of `runnerpool version` (and `runnerpool-hub version` if using Hub).
+      placeholder: "runnerpool 0.1.0-rc.1 (commit=abc1234 built=2026-12-06T00:00:00Z ...)"
+    validations:
+      required: true
+
+  - type: input
+    id: hypervisor
+    attributes:
+      label: Hypervisor / VM runtime (optional)
+      description: For example Lima, Lume, Tart, KVM/Firecracker, or WSL2/Hyper-V, plus version if known.
+      placeholder: "Lima 2.3.0 / Tart 2.x / KVM"
+    validations:
+      required: false
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened vs what you expected
+      description: Describe the actual behavior and what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Clear commands or steps that reproduce the problem.
+      placeholder: |
+        1. Run `runnerpool ...`
+        2. Trigger a GitHub Actions workflow with `runs-on: [...]`
+        3. Observe error ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or `runnerpool doctor` output (redacted)
+      description: Paste redacted error logs or `runnerpool doctor` output. Double-check that all tokens, keys, and private hostnames are removed.
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: secret_check
+    attributes:
+      label: Secret redaction check
+      options:
+        - label: I confirmed that all logs and config snippets above contain zero tokens, private keys, or sensitive hostnames.
+          required: true

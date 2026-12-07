@@ -1,0 +1,51 @@
+name: Feature request
+description: Suggest a new capability, OS/hypervisor integration, or CLI improvement
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share what you are trying to accomplish and how Runnerpool could help. For open-ended brainstorming, consider starting a thread in [GitHub Discussions](https://github.com/consolelabs/runnerpool/discussions).
+
+  - type: dropdown
+    id: host_os
+    attributes:
+      label: Primary Host OS / Distro
+      description: Which host OS or fleet mix does this request target?
+      options:
+        - macOS (Apple Silicon)
+        - Linux - Ubuntu
+        - Linux - Fedora
+        - Linux - Arch Linux
+        - Linux - Omarchy
+        - Linux - Other
+        - Windows 11 / Windows Server
+        - Multi-OS Fleet (Hub + Worker Nodes)
+        - All platforms
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What workflow or operational bottleneck are you running into today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the CLI command, config option, hypervisor capability, or UI behavior you would like to see.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or workarounds considered (optional)
+      description: Share any scripts, flags, or workarounds you currently use.
+    validations:
+      required: false
