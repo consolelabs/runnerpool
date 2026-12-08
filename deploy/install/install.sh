@@ -1,14 +1,17 @@
 #!/usr/bin/env sh
 # Install the runnerpool command on Linux or macOS (Apple silicon).
 #
-#   sh install.sh [--version <tag>] [--install-dir <dir>] [--dry-run]
+#   sh install.sh [--version <tag>] [--install-dir <dir>] [--libexec-dir <dir>] [--dry-run]
+#   sh install.sh --from-source [src_dir] [--install-dir <dir>] [--libexec-dir <dir>] [--dry-run]
 #
 # It downloads SHA256SUMS.txt and the matching release archive, checks the
 # SHA-256, and only then installs. It never uses sudo.
 #
 # Environment:
 #   RUNNERPOOL_RELEASE_BASE_URL  folder that holds the release files
+#   RUNNERPOOL_BIN_DIR           where to put user commands (alias: RUNNERPOOL_INSTALL_DIR)
 #   RUNNERPOOL_INSTALL_DIR       where to put the command
+#   RUNNERPOOL_LIBEXEC_DIR       where to put pool helper binaries (default: ~/.local/libexec)
 #
 # Plain POSIX sh: "curl ... | sh" runs dash on Debian and Ubuntu. Everything is
 # inside functions and main runs on the last line, so a cut-off download runs
@@ -36,11 +39,15 @@ Install the runnerpool command on Linux or macOS (Apple silicon).
 
 Usage: install.sh [options]
 
-  --version <tag>      install this release, for example v0.2.0 (default: latest)
-  --install-dir <dir>  where to put runnerpool (default: RUNNERPOOL_INSTALL_DIR,
-                       else /usr/local/bin if writable, else ~/.local/bin)
-  --dry-run            show what would happen; download and write nothing
-  -h, --help           show this help
+  --version <tag>          install this release, for example v0.2.0 (default: latest)
+  --from-source [src_dir]  build and install from a local Go source checkout (default: .)
+  --install-dir <dir>      where to put runnerpool (default: RUNNERPOOL_BIN_DIR or
+                           RUNNERPOOL_INSTALL_DIR, else /usr/local/bin if writable,
+                           else ~/.local/bin)
+  --libexec-dir <dir>      where to put pool helper binaries (default: RUNNERPOOL_LIBEXEC_DIR
+                           or ~/.local/libexec)
+  --dry-run                show what would happen; download, build, and write nothing
+  -h, --help               show this help
 
 RUNNERPOOL_RELEASE_BASE_URL sets where the release files are downloaded from.
 EOF
@@ -145,9 +152,78 @@ default_install_dir() {
 	fi
 }
 
+default_libexec_dir() {
+	[ -n "${HOME:-}" ] || fail "HOME is not set; pass --libexec-dir"
+	printf '%s' "${HOME}/.local/libexec"
+}
+
+install_binary_atomic() {
+	src="$1"
+	dest_dir="$2"
+	name="$3"
+	mkdir -p "${dest_dir}" || fail "cannot create ${dest_dir}"
+	[ ! -d "${dest_dir}/${name}" ] || fail "${dest_dir}/${name} is a folder"
+	STAGED="${dest_dir}/.${name}.new.$$"
+	cp "${src}" "${STAGED}" || fail "cannot write to ${dest_dir}; pass --install-dir or --libexec-dir"
+	chmod 755 "${STAGED}"
+	mv -f "${STAGED}" "${dest_dir}/${name}"
+	STAGED=""
+}
+
+install_from_source() {
+	src_dir="$1"
+	install_dir="$2"
+	libexec_dir="$3"
+	dry_run="$4"
+
+	[ -d "${src_dir}" ] || fail "source directory not found: ${src_dir}"
+	[ -f "${src_dir}/go.mod" ] || fail "go.mod not found in ${src_dir}"
+	command -v go >/dev/null 2>&1 || fail "go toolchain is required for --from-source"
+
+	say "Mode:        from-source (${src_dir})"
+	say "Bin dir:     ${install_dir}"
+	say "Libexec dir: ${libexec_dir}"
+	if [ "${dry_run}" -eq 1 ]; then
+		say "Dry run: nothing was built or written."
+		return 0
+	fi
+
+	trap cleanup EXIT
+	trap 'exit 130' INT
+	trap 'exit 143' TERM
+	TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/runnerpool-src-install.XXXXXX")"
+
+	for bin in runnerpool runnerpool-hub runnerpool-vmgw; do
+		if [ -d "${src_dir}/cmd/${bin}" ]; then
+			(cd "${src_dir}" && go build -o "${TMP_DIR}/${bin}" "./cmd/${bin}") ||
+				fail "go build failed for ./cmd/${bin}"
+			install_binary_atomic "${TMP_DIR}/${bin}" "${install_dir}" "${bin}"
+			say "Installed:   ${install_dir}/${bin}"
+		fi
+	done
+
+	for bin in runnerpool-linux-bin runnerpool-macos-bin; do
+		if [ -d "${src_dir}/cmd/${bin}" ]; then
+			(cd "${src_dir}" && go build -o "${TMP_DIR}/${bin}" "./cmd/${bin}") ||
+				fail "go build failed for ./cmd/${bin}"
+			install_binary_atomic "${TMP_DIR}/${bin}" "${libexec_dir}" "${bin}"
+			say "Installed:   ${libexec_dir}/${bin}"
+		fi
+	done
+
+	case ":${PATH}:" in
+	*":${install_dir}:"*) ;;
+	*) say "Add ${install_dir} to your PATH to run it by name." ;;
+	esac
+	say "Next:        runnerpool init, then runnerpool up"
+}
+
 main() {
 	version=""
-	install_dir="${RUNNERPOOL_INSTALL_DIR:-}"
+	install_dir="${RUNNERPOOL_BIN_DIR:-${RUNNERPOOL_INSTALL_DIR:-}}"
+	libexec_dir="${RUNNERPOOL_LIBEXEC_DIR:-}"
+	from_source=0
+	source_dir="."
 	dry_run=0
 	while [ "$#" -gt 0 ]; do
 		case "$1" in
@@ -156,9 +232,28 @@ main() {
 			version="$2"
 			shift 2
 			;;
+		--from-source)
+			from_source=1
+			if [ "$#" -ge 2 ]; then
+				case "$2" in
+				-*) shift ;;
+				*)
+					source_dir="$2"
+					shift 2
+					;;
+				esac
+			else
+				shift
+			fi
+			;;
 		--install-dir)
 			[ "$#" -ge 2 ] && [ -n "$2" ] || fail "--install-dir needs a folder"
 			install_dir="$2"
+			shift 2
+			;;
+		--libexec-dir)
+			[ "$#" -ge 2 ] && [ -n "$2" ] || fail "--libexec-dir needs a folder"
+			libexec_dir="$2"
 			shift 2
 			;;
 		--dry-run)
@@ -175,6 +270,16 @@ main() {
 			;;
 		esac
 	done
+
+	if [ "${from_source}" -eq 1 ]; then
+		if [ -z "${install_dir}" ]; then
+			[ -n "${HOME:-}" ] || fail "HOME is not set; pass --install-dir"
+			install_dir="${HOME}/.local/bin"
+		fi
+		[ -n "${libexec_dir}" ] || libexec_dir="$(default_libexec_dir)"
+		install_from_source "${source_dir}" "${install_dir}" "${libexec_dir}" "${dry_run}"
+		return 0
+	fi
 
 	want=""
 	tag=""
@@ -202,11 +307,13 @@ main() {
 		want="runnerpool_${tag#v}_${OS}_${ARCH}.tar.gz"
 	fi
 	[ -n "${install_dir}" ] || install_dir="$(default_install_dir)"
+	[ -n "${libexec_dir}" ] || libexec_dir="$(default_libexec_dir)"
 
 	say "System:      ${SYSTEM} (${OS}/${ARCH})"
 	say "Download:    ${base_url}"
 	say "Version:     ${tag:-latest}"
 	say "Install to:  ${install_dir}/runnerpool"
+	say "Libexec dir: ${libexec_dir}"
 	if [ "${dry_run}" -eq 1 ]; then
 		say "Dry run: nothing was downloaded or written."
 		return 0
@@ -237,20 +344,21 @@ main() {
 	say "Checksum:    OK (${asset})"
 
 	mkdir "${TMP_DIR}/unpacked"
-	tar -xzf "${TMP_DIR}/${asset}" -C "${TMP_DIR}/unpacked" runnerpool ||
-		fail "the archive holds no runnerpool file"
+	tar -xzf "${TMP_DIR}/${asset}" -C "${TMP_DIR}/unpacked" ||
+		fail "could not unpack ${asset}"
 	binary="${TMP_DIR}/unpacked/runnerpool"
 	[ -f "${binary}" ] && [ ! -L "${binary}" ] || fail "runnerpool in the archive is not a plain file"
 
-	mkdir -p "${install_dir}" || fail "cannot create ${install_dir}"
-	[ ! -d "${install_dir}/runnerpool" ] || fail "${install_dir}/runnerpool is a folder"
-	STAGED="${install_dir}/.runnerpool.new.$$"
-	cp "${binary}" "${STAGED}" || fail "cannot write to ${install_dir}; pass --install-dir"
-	chmod 755 "${STAGED}"
-	mv -f "${STAGED}" "${install_dir}/runnerpool"
-	STAGED=""
-
+	install_binary_atomic "${binary}" "${install_dir}" "runnerpool"
 	say "Installed:   ${install_dir}/runnerpool"
+
+	for helper in runnerpool-linux-bin runnerpool-macos-bin; do
+		helper_path="${TMP_DIR}/unpacked/${helper}"
+		if [ -f "${helper_path}" ] && [ ! -L "${helper_path}" ]; then
+			install_binary_atomic "${helper_path}" "${libexec_dir}" "${helper}"
+			say "Installed:   ${libexec_dir}/${helper}"
+		fi
+	done
 	case ":${PATH}:" in
 	*":${install_dir}:"*) ;;
 	*) say "Add ${install_dir} to your PATH to run it by name." ;;
