@@ -31,6 +31,12 @@ VMGW_IF="br-cijobs"
 VMGW_ADDR="172.30.0.1/32"
 VMGW_PORT="47998"
 
+# Ephemeral per-lease multi-forge LocalFetchShim relay pinhole: job containers
+# on br-cijobs (SHIM_SUBNET) may reach the in-VM TCP relay on the bridge gateway
+# (VMGW_ADDR), TCP SHIM_PORTS only (disjoint from VMGW_PORT and all host services).
+SHIM_SUBNET="172.30.0.0/24"
+SHIM_PORTS="47900:47963"
+
 # Egress lock (ADR 0003 section 8, SM-3, a one-way door). A locked job
 # container may resolve names only through the runnerpool-vmgw DNS stub on
 # the bridge gateway, UDP and TCP VMGW_DNS_PORT. Public-DNS RETURN rules are
@@ -122,6 +128,8 @@ populate_src() { # table chain egress_chain
     # Cache relay pinhole: let exactly this packet skip CI-EGRESS (which
     # drops 172.16.0.0/12) so it can reach the CI-IN pinhole below.
     iptables -w -t "$t" -A "$c" -i "$VMGW_IF" -d "$VMGW_ADDR" -p tcp --dport "$VMGW_PORT" -j RETURN
+    # Per-lease shim relay pinhole: narrow fixed TCP port band from br-cijobs subnet to bridge gateway.
+    iptables -w -t "$t" -A "$c" -i "$VMGW_IF" -s "$SHIM_SUBNET" -d "$VMGW_ADDR" -p tcp --dport "$SHIM_PORTS" -j RETURN
     # DNS stub pinhole: same exact-gateway rule for UDP and TCP port 53.
     iptables -w -t "$t" -A "$c" -i "$VMGW_IF" -d "$VMGW_ADDR" -p udp --dport "$VMGW_DNS_PORT" -j RETURN
     iptables -w -t "$t" -A "$c" -i "$VMGW_IF" -d "$VMGW_ADDR" -p tcp --dport "$VMGW_DNS_PORT" -j RETURN
@@ -194,6 +202,7 @@ iptables -w -F CI-IN-TMP
 iptables -w -A CI-IN-TMP -i eth0 -j RETURN
 iptables -w -A CI-IN-TMP -i lo -j RETURN
 iptables -w -A CI-IN-TMP -i "$VMGW_IF" -d "$VMGW_ADDR" -p tcp --dport "$VMGW_PORT" -j RETURN
+iptables -w -A CI-IN-TMP -i "$VMGW_IF" -s "$SHIM_SUBNET" -d "$VMGW_ADDR" -p tcp --dport "$SHIM_PORTS" -j RETURN
 iptables -w -A CI-IN-TMP -i "$VMGW_IF" -d "$VMGW_ADDR" -p udp --dport "$VMGW_DNS_PORT" -j RETURN
 iptables -w -A CI-IN-TMP -i "$VMGW_IF" -d "$VMGW_ADDR" -p tcp --dport "$VMGW_DNS_PORT" -j RETURN
 iptables -w -A CI-IN-TMP -j DROP
@@ -204,6 +213,7 @@ iptables -w -F CI-IN
 iptables -w -A CI-IN -i eth0 -j RETURN
 iptables -w -A CI-IN -i lo -j RETURN
 iptables -w -A CI-IN -i "$VMGW_IF" -d "$VMGW_ADDR" -p tcp --dport "$VMGW_PORT" -j RETURN
+iptables -w -A CI-IN -i "$VMGW_IF" -s "$SHIM_SUBNET" -d "$VMGW_ADDR" -p tcp --dport "$SHIM_PORTS" -j RETURN
 iptables -w -A CI-IN -i "$VMGW_IF" -d "$VMGW_ADDR" -p udp --dport "$VMGW_DNS_PORT" -j RETURN
 iptables -w -A CI-IN -i "$VMGW_IF" -d "$VMGW_ADDR" -p tcp --dport "$VMGW_DNS_PORT" -j RETURN
 iptables -w -A CI-IN -j DROP
