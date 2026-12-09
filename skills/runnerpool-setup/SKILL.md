@@ -96,7 +96,7 @@ Pick Branch A (standalone host) or Branch B (join an existing `runnerpool-hub`).
 Preview first with `--dry-run --json`:
 
 ```bash
-# Personal repository (free tier, 1 host):
+# Personal repository (free tier, up to 2 hosts):
 runnerpool init --repo <owner/repo> --tier repo --profile shared --yes --dry-run --json
 
 # Organization pool (requires Pro/Team/Enterprise license):

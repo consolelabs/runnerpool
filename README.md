@@ -13,12 +13,14 @@ This repository hosts official Runnerpool binary releases, user documentation, s
 
 ## Solo Free Tier
 
-Running personal repositories on your own single machine is free: no credit card, no account, no sign-in and no telemetry. There is nothing to activate and no nag banner.
+Running personal repositories on up to 2 hosts is free: no credit card, no account, no sign-in and no telemetry. There is nothing to activate and no nag banner.
 
-| Use | Cost |
+| Use | License |
 |---|---|
-| Personal repositories (`[[repos]]`) on one host | Free |
-| GitHub Organizations (`[[orgs]]`) and multi-node fleets (`runnerpool-hub`) | Commercial license, verified offline on your machine |
+| Personal repositories (`[[repos]]`) on up to 2 hosts | Free |
+| Up to 5 hosts + 1 GitHub Organization (`[[orgs]]`) | Pro (perpetual, verified offline) |
+| Up to 10 hosts + unlimited GitHub Organizations (`[[orgs]]`) | Team (perpetual, verified offline) |
+| Custom fleets (10+ hosts) + unlimited GitHub Organizations | Enterprise (verified offline) |
 
 When a setup needs a license, Runnerpool tells you which one and the exact command (`runnerpool license status`, `runnerpool license activate <file>`). License checks are an Ed25519 signature check that works with the network unplugged. Run `runnerpool license buy` to print the purchase link.
 
