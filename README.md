@@ -93,7 +93,7 @@ No runner stays registered on GitHub between jobs, and worker machines open no i
 
 | Host | Jobs | Between jobs |
 |---|---|---|
-| Mac with Apple silicon | Linux and macOS. Apple allows two macOS VMs at a time on one Mac | Fresh VM or container |
+| Mac with Apple silicon | Linux and macOS. macOS jobs need 24 GB of memory, or 32 GB for two at a time, the most Apple allows on one Mac | Fresh VM or container |
 | Linux, `amd64` or `arm64` | Linux | New VM process, but **not yet a clean disk** |
 | Windows | Not available: no Windows build is published yet | |
 
