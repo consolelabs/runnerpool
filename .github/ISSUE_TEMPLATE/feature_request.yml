@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Share what you are trying to accomplish and how Runnerpool could help. For open-ended brainstorming, consider starting a thread in [GitHub Discussions](https://github.com/consolelabs/runnerpool/discussions).
+        Share what you are trying to accomplish and how Runnerpool could help.
 
   - type: dropdown
     id: host_os

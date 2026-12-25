@@ -4,7 +4,7 @@ Runnerpool is designed to run untrusted or high-churn CI builds on your own hard
 
 ## Reporting a Vulnerability
 
-Please **do not** report security vulnerabilities through public GitHub Issues or Discussions.
+Please **do not** report security vulnerabilities through public GitHub Issues.
 
 Instead, report vulnerabilities privately through [GitHub Private Vulnerability Reporting](https://github.com/consolelabs/runnerpool/security/advisories/new).
 

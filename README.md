@@ -2,7 +2,7 @@
 
 Runnerpool turns hardware you already own into a clean, isolated pool of ephemeral GitHub Actions runners. Every CI job starts inside a fresh hardware VM and is destroyed when the job finishes, while your existing workflows keep using standard `runs-on: [self-hosted, ...]` labels with zero workflow YAML rewrites.
 
-This repository hosts official Runnerpool binary releases, user documentation, security references, community discussions, and issue tracking. Product site and docs: [runnerpool.dev](https://runnerpool.dev).
+This repository hosts official Runnerpool binary releases, user documentation, security references, and issue tracking. Product site and docs: [runnerpool.dev](https://runnerpool.dev).
 
 ## Why Runnerpool
 
@@ -167,5 +167,5 @@ To pool multiple machines across macOS, Linux, and Windows hosts, promote one ho
 ## Community, Support, and Feedback
 
 - **Bug reports and feature requests:** Open a structured form in [GitHub Issues](https://github.com/consolelabs/runnerpool/issues/new/choose).
-- **Questions, hardware setups, and ideas:** Join [GitHub Discussions](https://github.com/consolelabs/runnerpool/discussions) (see [DISCUSSIONS.md](DISCUSSIONS.md) for category guidelines).
+- **Questions, hardware setups, and ideas:** Open a [new issue](https://github.com/consolelabs/runnerpool/issues/new/choose) and pick the form that fits.
 - **Security and isolation details:** Read [SECURITY.md](SECURITY.md) for our VM isolation summary, checksum verification commands, and private vulnerability reporting process.
