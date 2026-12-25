@@ -1,171 +1,120 @@
+<div align="center">
+
 # Runnerpool
 
-Runnerpool turns hardware you already own into a clean, isolated pool of ephemeral GitHub Actions runners. Every CI job starts inside a fresh hardware VM and is destroyed when the job finishes, while your existing workflows keep using standard `runs-on: [self-hosted, ...]` labels with zero workflow YAML rewrites.
+Run your GitHub Actions jobs on the Macs and Linux machines you already own, inside virtual machines.
 
-This repository hosts official Runnerpool binary releases, user documentation, security references, community discussions, and issue tracking. Product site and docs: [runnerpool.dev](https://runnerpool.dev).
+[![Release](https://img.shields.io/github/v/release/consolelabs/runnerpool?label=release)](https://github.com/consolelabs/runnerpool/releases/latest)
+[![Hosts](https://img.shields.io/badge/hosts-Apple%20silicon%20%7C%20Linux-000000)](#where-it-runs)
+
+[Website](https://runnerpool.dev) · [Docs](https://runnerpool.dev/docs) · [Pricing](https://runnerpool.dev/pricing) · [Changelog](https://runnerpool.dev/changelog)
+
+<img src="screenshots/nodes-live-dark.png" alt="The Runnerpool app with two Macs online, three jobs running, and one warning about a machine" width="900">
+
+<sub>The fleet window, reading a local Hub with demo data.</sub>
+
+</div>
+
+This repo holds the releases, the installers, the security pages and the issue tracker of Runnerpool. The source code is not here.
 
 ## Why Runnerpool
 
-- **Fresh VM per job:** No leftover build caches, stale files, or leaked secrets between CI runs.
-- **No Kubernetes or cloud gateway:** Start on one machine with the `runnerpool` CLI, or connect multiple machines across your LAN with the single-binary `runnerpool-hub` control plane.
-- **Host protection built in:** Automatic CPU, memory, and swap headroom guards keep both dedicated build servers and shared developer machines responsive.
-- **Zero telemetry:** Runs locally on your infrastructure with offline license verification.
+- **No minutes to pay for.** Jobs run on your hardware, on as many machines as your plan allows.
+- **A clean start on a Mac.** Each macOS job gets a fresh virtual machine, and each Linux job a fresh container inside a VM. The files of one job are gone before the next.
+- **A wall around your network.** Firewall rules let a job reach the internet and keep it away from your local network. On a Mac, `sudo runnerpool shield enable` adds them to the host; pools for an organization or for public pull requests need it.
+- **Small to run.** One command on one machine. No Kubernetes, and no server of ours in between.
+- **No telemetry.** Every address it can contact is in [a list you can check yourself](SECURITY-TRANSPARENCY.md).
 
-## Solo Free Tier
+## Get it
 
-Running personal repositories on up to 2 hosts is free: no credit card, no account, no sign-in and no telemetry. There is nothing to activate and no nag banner.
+**Mac app** (Apple silicon, signed and notarized): download the `.dmg` from the [latest release](https://github.com/consolelabs/runnerpool/releases/latest), or:
 
-| Use | License |
-|---|---|
-| Personal repositories (`[[repos]]`) on up to 2 hosts | Free |
-| Up to 5 hosts + 1 GitHub Organization (`[[orgs]]`) | Pro (perpetual, verified offline) |
-| Up to 10 hosts + unlimited GitHub Organizations (`[[orgs]]`) | Team (perpetual, verified offline) |
-| Custom fleets (10+ hosts) + unlimited GitHub Organizations | Enterprise (verified offline) |
-
-When a setup needs a license, Runnerpool tells you which one and the exact command (`runnerpool license status`, `runnerpool license activate <file>`). License checks are an Ed25519 signature check that works with the network unplugged. Run `runnerpool license buy` to print the purchase link.
-
-## Screenshots
-
-The screenshots use demo data (a made-up organization and machines). They follow your system light or dark setting.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/fleet-overview-dark.png">
-  <img alt="Fleet Overview: severity-sorted machines, issues rail and Cmd+K quick jump" src="screenshots/fleet-overview-light.png" width="900">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/popover-usual-bar-dark.png">
-  <img alt="Menu-bar popover: running jobs against their usual pace, and the local value counter" src="screenshots/popover-usual-bar-light.png" width="900">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/jobs-why-failed-dark.png">
-  <img alt="Jobs window: why a job failed, with a held VM you can open a shell in" src="screenshots/jobs-why-failed-light.png" width="900">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/topology-live-dark.png">
-  <img alt="Live topology and host diagnostics: outbound-only links and per-host checks" src="screenshots/topology-live-light.png" width="900">
-</picture>
-
-## Supported Host Operating Systems
-
-| Host OS | Architectures | Workload VMs |
-|---|---|---|
-| macOS (Apple Silicon) | `arm64` | Headless Linux VMs and GUI macOS VMs |
-| Linux (Ubuntu, Fedora, Arch, Omarchy, and others) | `amd64`, `arm64` | Headless Linux microVMs and GUI Linux VMs |
-| Windows (Windows 11 / Windows Server) | `amd64` | Headless Linux VMs and Windows VMs |
-
-## Quick Install
-
-### Homebrew (macOS and Linux)
-
-```bash
-brew install consolelabs/tap/runnerpool
-runnerpool version
+```sh
+brew install --cask consolelabs/tap/runnerpool
 ```
 
-### POSIX Installer (macOS and Linux)
+**Command line** (Apple silicon or Linux). The installer checks the SHA-256 of what it downloads and never uses `sudo`:
 
-`install.sh` downloads the release archive and `SHA256SUMS.txt`, verifies the checksum, and only then installs. It never uses sudo:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/consolelabs/runnerpool/main/deploy/install/install.sh -o /tmp/runnerpool-install.sh
-sh /tmp/runnerpool-install.sh --dry-run
-sh /tmp/runnerpool-install.sh
-rm -f /tmp/runnerpool-install.sh
-runnerpool version
+```sh
+curl -fsSL https://raw.githubusercontent.com/consolelabs/runnerpool/main/deploy/install/install.sh -o install-runnerpool.sh
+sh install-runnerpool.sh --dry-run     # shows what it would do
+sh install-runnerpool.sh
 ```
 
-### PowerShell Installer (Windows)
+Homebrew and manual installs: [docs/install.md](docs/install.md).
 
-```powershell
-Invoke-WebRequest -UseBasicParsing -Uri https://raw.githubusercontent.com/consolelabs/runnerpool/main/deploy/install/install.ps1 -OutFile $env:TEMP\runnerpool-install.ps1
-& $env:TEMP\runnerpool-install.ps1 -DryRun
-& $env:TEMP\runnerpool-install.ps1
-Remove-Item $env:TEMP\runnerpool-install.ps1
-runnerpool version
+## Run your first job
+
+```sh
+runnerpool init       # finds your hardware and creates your GitHub App; you approve it in the browser
+runnerpool doctor     # checks the machine, changes nothing
+runnerpool up         # starts the pool
+runnerpool tui        # shows machines and jobs live
 ```
 
-`install.ps1` verifies the SHA-256 checksum before installing into `%LOCALAPPDATA%\Runnerpool\bin` and needs no administrator rights.
+Then point a workflow at your machine. Only the `runs-on` line changes, and `runnerpool migrate` shows the edit before it writes anything. On a single Mac the labels are:
 
-### macOS App (Homebrew Cask or DMG)
-
-```bash
-brew install --cask consolelabs/tap/runnerpool-desktop
+```yaml
+runs-on: [self-hosted, linux-pool, pr-shared]   # Linux job
+runs-on: [self-hosted, macos-build]             # macOS job
 ```
 
-Or download `runnerpool_<version>_desktop_darwin_aarch64.dmg` from [GitHub Releases](https://github.com/consolelabs/runnerpool/releases), check it against `SHA256SUMS.txt`, open it and drag Runnerpool to Applications. Signed and notarized release builds open without a Gatekeeper warning; a release candidate may be unsigned and says so in its notes.
-
-### Linux Packages (`.deb`, `.rpm`, Arch)
-
-Each release that ships Linux packages attaches them next to the archives. Check the download against `SHA256SUMS.txt` first, then:
-
-```bash
-sudo apt install ./runnerpool_<version>_amd64.deb      # Debian, Ubuntu
-sudo dnf install ./runnerpool-<version>-1.x86_64.rpm   # Fedora, RHEL
-yay -S runnerpool-bin                                  # Arch Linux, Omarchy (AUR)
-```
-
-The `.deb` and `.rpm` files, and the AUR build file, install `runnerpool` and `runnerpool-hub` into `/usr/bin` and nothing else; run `runnerpool init` afterwards. Packages for `arm64` use the same names with `arm64` or `aarch64`.
-
-### Direct Release Binary
-
-1. Download the archive for your OS and architecture plus `SHA256SUMS.txt` from [GitHub Releases](https://github.com/consolelabs/runnerpool/releases).
-2. Verify the checksum before extracting (see [SECURITY.md](SECURITY.md)):
-
-```bash
-shasum -a 256 -c SHA256SUMS.txt --ignore-missing
-```
-
-3. Extract the archive and place `runnerpool` and `runnerpool-hub` on your `PATH`:
-
-```bash
-tar -xzf runnerpool_<version>_darwin_arm64.tar.gz
-./runnerpool version
-```
-
-## 1-Prompt Agent Setup
-
-Point Claude Code, Codex, or any terminal coding agent at the machine-readable setup contract:
+**Or let a coding agent do it.** Give Claude Code, Codex or another terminal agent this line. It stops once, for you to approve the GitHub App:
 
 ```text
 Read https://runnerpool.dev/setup.md and set up Runnerpool on this machine for my repos
 ```
 
-[https://runnerpool.dev/setup.md](https://runnerpool.dev/setup.md) is a deterministic, fail-closed runbook: preflight checks, SHA-256 verified installs, `--json` output contracts, exact exit codes, and exactly one human handoff for GitHub App approval.
+## What it does
 
-## Zero Telemetry, Offline License
+| You want to | Runnerpool |
+|---|---|
+| Use several machines as one | A Hub gives each job to a free machine: `runnerpool hub init`, `hub invite`, then `join` on each one |
+| Know why a job failed | Names the failure, and can hold the VM so you open a shell in it: `runnerpool job shell` |
+| Keep working on a shared Mac | Holds new jobs when memory, load or heat is high, and can give way while you work |
+| Build faster | Keeps a build cache on your own network. Pull requests cannot overwrite the main branch's copy |
+| Control where jobs connect | Learns the addresses each repo uses, then locks the list: `runnerpool egress` |
+| Let an agent look after it | An MCP server, and [skills](skills) for setup, daily work and problems |
 
-Runnerpool makes no analytics, crash-reporting, or phone-home requests, and runs no background update check. License verification is an offline Ed25519 signature check that works with the network unplugged. The binaries talk only to GitHub, to your own Hub, to alert endpoints you configure, and to image sources when you pull or build an image. [SECURITY.md](SECURITY.md) lists the full outbound endpoint allowlist and how to prove it yourself.
+## How it works
 
-## Documentation
-
-- **Full documentation:** [runnerpool.dev/docs](https://runnerpool.dev/docs)
-- **Hardware payback and cost calculator:** [runnerpool.dev/calculator](https://runnerpool.dev/calculator)
-- **Security transparency and Trust Kit:** [SECURITY-TRANSPARENCY.md](SECURITY-TRANSPARENCY.md) (every outbound connection, sample firewall rules, how to prove zero telemetry) and the [`security/`](security/) folder. Check your own host with `runnerpool doctor --security-audit`.
-- **Agent skills pack:** `skills/` holds `runnerpool-setup`, `runnerpool-operator`, and `runnerpool-triage` playbooks for terminal coding agents.
-
-## First Steps
-
-```bash
-# 1. Run the guided Day-0 setup wizard
-runnerpool init
-
-# 2. Verify host hypervisor, storage, firewall, and config preflight
-runnerpool doctor
-
-# 3. Start the local runner pool
-runnerpool up
-
-# 4. Launch the live terminal dashboard
-runnerpool tui
+```
+ GitHub ◄── asks for ──  Runnerpool  ── starts ──►  a VM or container
+            queued jobs  on your Mac                runs one job with a
+                         or Linux host              single-use runner key
+                              ▲                     then is removed
+                              │ encrypted, machines dial out
+                       your other machines (with a Hub)
 ```
 
-To pool multiple machines across macOS, Linux, and Windows hosts, promote one host with `runnerpool hub init`, mint a single-use invite token with `runnerpool hub invite`, and join worker machines with `runnerpool join <hub-url> --token <token>`.
+No runner stays registered on GitHub between jobs, and worker machines open no inbound port.
 
-## Community, Support, and Feedback
+## Where it runs
 
-- **Bug reports and feature requests:** Open a structured form in [GitHub Issues](https://github.com/consolelabs/runnerpool/issues/new/choose).
-- **Questions, hardware setups, and ideas:** Join [GitHub Discussions](https://github.com/consolelabs/runnerpool/discussions) (see [DISCUSSIONS.md](DISCUSSIONS.md) for category guidelines).
-- **Security and isolation details:** Read [SECURITY.md](SECURITY.md) for our VM isolation summary, checksum verification commands, and private vulnerability reporting process.
+| Host | Jobs | Between jobs |
+|---|---|---|
+| Mac with Apple silicon | Linux and macOS. Apple allows two macOS VMs at a time on one Mac | Fresh VM or container |
+| Linux, `amd64` or `arm64` | Linux | New VM process, but **not yet a clean disk** |
+| Windows | Not available: no Windows build is published yet | |
+
+Intel Macs are not supported.
+
+## Plans
+
+| Plan | For |
+|---|---|
+| **Free** | Personal repositories on up to 2 machines. No account, nothing to activate |
+| **Pro** | Up to 5 machines and 1 GitHub organization |
+| **Team** | Up to 10 machines and unlimited organizations |
+| **Enterprise** | More machines, by agreement |
+
+Pro and Team are [one-time purchases](https://runnerpool.dev/pricing). An offline license key works with no network. An online key contacts the license service only when you run a `runnerpool license` command.
+
+## Help and security
+
+- Bugs, questions and ideas: [open an issue](https://github.com/consolelabs/runnerpool/issues/new/choose).
+- Report a vulnerability in private: [SECURITY.md](SECURITY.md).
+- For the person who has to approve it: [GitHub permissions, every outbound address and firewall samples](SECURITY-TRANSPARENCY.md).
+- Will it pay off for you? [Calculator](https://runnerpool.dev/calculator).
+
+Runnerpool is commercial software under its [license agreement](https://runnerpool.dev/eula). Made by [Console Labs](https://console.so).
