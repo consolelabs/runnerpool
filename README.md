@@ -54,7 +54,7 @@ The screenshots use demo data (a made-up organization and machines). They follow
 |---|---|---|
 | macOS (Apple Silicon) | `arm64` | Headless Linux VMs and GUI macOS VMs |
 | Linux (Ubuntu, Fedora, Arch, Omarchy, and others) | `amd64`, `arm64` | Headless Linux microVMs and GUI Linux VMs |
-| Windows (Windows 11 / Windows Server) | `amd64` | Headless Linux VMs and Windows VMs |
+| Windows (Windows 11 / Windows Server) | `amd64` | Linux jobs in one shared WSL2 system |
 
 ## Quick Install
 
