@@ -1,12 +1,12 @@
 # Runnerpool
 
-Runnerpool turns hardware you already own into a clean, isolated pool of ephemeral GitHub Actions runners. Every CI job starts inside a fresh hardware VM and is destroyed when the job finishes, while your existing workflows keep using standard `runs-on: [self-hosted, ...]` labels with zero workflow YAML rewrites.
+Runnerpool turns hardware you already own into a pool of ephemeral GitHub Actions runners. On a Mac, each job starts in a fresh VM, or in a fresh container for Linux jobs, and it is thrown away when the job ends. A job on a Linux machine starts a new VM process, but has no private disk yet. Your existing workflows keep using standard `runs-on: [self-hosted, ...]` labels with zero workflow YAML rewrites.
 
 This repository hosts official Runnerpool binary releases, user documentation, security references, and issue tracking. Product site and docs: [runnerpool.dev](https://runnerpool.dev).
 
 ## Why Runnerpool
 
-- **Fresh VM per job:** No leftover build caches, stale files, or leaked secrets between CI runs.
+- **Fresh VM or container per job on a Mac:** The files of one job are gone before the next.
 - **No Kubernetes or cloud gateway:** Start on one machine with the `runnerpool` CLI, or connect multiple machines across your LAN with the single-binary `runnerpool-hub` control plane.
 - **Host protection built in:** Automatic CPU, memory, and swap headroom guards keep both dedicated build servers and shared developer machines responsive.
 - **Zero telemetry:** Runs locally on your infrastructure with offline license verification.
