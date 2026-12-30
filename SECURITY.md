@@ -24,8 +24,9 @@ Include as much of the following as you can:
 
 Runnerpool enforces defense in depth across every CI job:
 
-- **A fresh start on a Mac:** A macOS job gets a fresh VM. A Linux job gets a fresh container; up to 4 Linux jobs of one trust level share the VM around it by default. Both are destroyed when the job ends.
+- **A fresh start on a Mac:** A macOS job gets a fresh VM. A Linux job gets a fresh container; up to 4 Linux jobs of one trust level share the VM around it by default. The VM of a macOS job and the container of a Linux job are destroyed when the job ends.
 - **Linux machines:** Each job starts a new VM process, but has no private disk yet: files that one job leaves can be there for the next. Use such a machine only for repositories that trust each other.
+- **Windows machines:** All jobs run in one Linux system (WSL2). Runnerpool asks Windows to stop it after a job, but its files stay, so files that one job leaves can be there for the next. Use such a machine only for repositories that trust each other. Runnerpool does not run jobs in Hyper-V VMs on Windows machines yet.
 - **Single-use runners:** A runner is never reused across jobs.
 - **Host egress firewall:** Host-side firewall rules block VM-to-LAN and VM-to-VM lateral traffic while allowing only required outbound internet and GitHub endpoints.
 - **Single-use runner tokens:** Each job receives a freshly minted one-time GitHub Actions JIT runner registration token scoped strictly to that job, delivered over private stdin or mode-0600 files (never via process command-line arguments).
